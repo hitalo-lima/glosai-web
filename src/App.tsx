@@ -11,6 +11,7 @@ import {
     Eraser,
 } from "lucide-react";
 import { useTraducao } from "@/hooks/useTraducao";
+import { TraducaoErrorKind } from "@/services/api";
 
 const MAX_TEXT_LENGTH = 150;
 
@@ -182,7 +183,7 @@ export default function App() {
 
                         <div className="min-h-0 flex-1 overflow-auto">
                             {error ? (
-                                <ErrorBox message={error.message} />
+                                <ErrorBox kind={error.kind} message={error.message} />
                             ) : glosa ? (
                                 <p
                                     className="text-2xl font-semibold leading-snug text-primary sm:text-xl"
@@ -253,9 +254,22 @@ export default function App() {
     );
 }
 
-function ErrorBox({ message }: { message: string }) {
+function ErrorBox({ kind, message }: { kind: TraducaoErrorKind; message: string }) {
+    const styleMap: Record<TraducaoErrorKind, string> = {
+        validation:
+            "border-amber-300 bg-amber-50 text-amber-700",
+        out_of_scope:
+            "border-blue-300 bg-blue-50 text-blue-700",
+        rate_limit:
+            "border-orange-300 bg-orange-50 text-orange-700",
+        generic:
+            "border-destructive/30 bg-destructive/5 text-destructive",
+    };
+
     return (
-        <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div
+            className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${styleMap[kind]}`}
+        >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{message}</span>
         </div>

@@ -2,7 +2,12 @@ import axios, { AxiosError } from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
-export type TraducaoErrorKind = "out_of_scope" | "rate_limit" | "generic";
+export type TraducaoErrorKind = "validation" | "out_of_scope" | "rate_limit" | "generic";
+
+interface ApiErrorBody {
+    mensagem?: string;
+    erro?: string;
+}
 
 export class TraducaoError extends Error {
     kind: TraducaoErrorKind;
@@ -21,20 +26,31 @@ export async function traduzir(texto: string): Promise<string> {
         );
         return data.glosa;
     } catch (err) {
-        const e = err as AxiosError;
+        const e = err as AxiosError<ApiErrorBody>;
         const status = e.response?.status;
+        const apiMessage = e.response?.data?.mensagem || e.response?.data?.erro;
+
+        if (status === 400) {
+            throw new TraducaoError(
+                "validation",
+                apiMessage || "Dados de entrada inválidos.",
+            );
+        }
         if (status === 422) {
             throw new TraducaoError(
                 "out_of_scope",
-                "Não consegui identificar uma frase válida para traduzir.",
+                apiMessage || "Texto fora de escopo.",
             );
         }
         if (status === 429) {
             throw new TraducaoError(
                 "rate_limit",
-                "Muitas tentativas, aguarde um instante e tente de novo.",
+                apiMessage || "Muitas requisições, tente novamente em instantes.",
             );
         }
-        throw new TraducaoError("generic", "Algo deu errado, tente novamente.");
+        throw new TraducaoError(
+            "generic",
+            apiMessage || "Erro ao processar a tradução. Tente novamente mais tarde.",
+        );
     }
 }
