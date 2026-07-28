@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useTraducao } from "@/hooks/useTraducao";
 
+const MAX_TEXT_LENGTH = 150;
+
 export default function App() {
     const [texto, setTexto] = useState("");
     const [copied, setCopied] = useState(false);
@@ -20,7 +22,7 @@ export default function App() {
 
     const handleTranslate = () => {
         const t = texto.trim();
-        if (!t || loading) return;
+        if (!t || loading || t.length > MAX_TEXT_LENGTH) return;
         translate(t);
     };
 
@@ -123,13 +125,14 @@ export default function App() {
                                 Português
                             </label>
                             <span className="text-[11px] text-muted-foreground">
-                                {texto.length} caracteres
+                                {texto.length}/{MAX_TEXT_LENGTH} caracteres
                             </span>
                         </div>
                         <textarea
                             id="texto"
                             value={texto}
-                            onChange={(e) => setTexto(e.target.value)}
+                            maxLength={MAX_TEXT_LENGTH}
+                            onChange={(e) => setTexto(e.target.value.slice(0, MAX_TEXT_LENGTH))}
                             onKeyDown={(e) => {
                                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
                                     handleTranslate();
